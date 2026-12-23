@@ -23,7 +23,7 @@ final class SupabaseClient {
 
     func signIn(email: String, password: String) async throws -> Session {
         let body = try JSONSerialization.data(withJSONObject: ["email": email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), "password": password])
-        let (data, response) = try await request(path: "auth/v1/token", method: "POST", query: [URLQueryItem(name: "grant_type", value: "password")], body: body)
+        let (data, response) = try await request(path: "auth/v1/token", method: "POST", body: body, query: [URLQueryItem(name: "grant_type", value: "password")])
         guard (200..<300).contains(response.statusCode) else { throw APIError.message("Invalid credentials. Please try again.") }
         let session = try decoder.decode(Session.self, from: data); store.save(session); return session
     }
@@ -32,7 +32,7 @@ final class SupabaseClient {
         if saved.expiresAt > Date().timeIntervalSince1970 + 60 { return saved }
         let body = try JSONSerialization.data(withJSONObject: ["refresh_token": saved.refreshToken])
         do {
-            let (data, response) = try await request(path: "auth/v1/token", method: "POST", query: [URLQueryItem(name: "grant_type", value: "refresh_token")], body: body)
+            let (data, response) = try await request(path: "auth/v1/token", method: "POST", body: body, query: [URLQueryItem(name: "grant_type", value: "refresh_token")])
             guard (200..<300).contains(response.statusCode) else { store.save(nil); return nil }
             let renewed = try decoder.decode(Session.self, from: data); store.save(renewed); return renewed
         } catch { store.save(nil); return nil }
