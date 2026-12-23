@@ -22,8 +22,12 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ie.donegaletb.prism.connect
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_SUPABASE_URL: $(SUPABASE_URL)
-        INFOPLIST_KEY_SUPABASE_ANON_KEY: $(SUPABASE_ANON_KEY)
+        INFOPLIST_EXPAND_BUILD_SETTINGS: YES
         SWIFT_EMIT_LOC_STRINGS: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+    info:
+      path: Info.plist
+      properties:
+        SUPABASE_URL: "$(SUPABASE_URL)"
+        SUPABASE_ANON_KEY: "$(SUPABASE_ANON_KEY)"
