@@ -1,0 +1,59 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: native/PRISMConnect
+        run: xcodegen generate --spec project.yml
+
+      - name: Resolve Xcode dependencies
+        run: >-
+          xcodebuild -resolvePackageDependencies
+          -project native/PRISMConnect/PRISMConnect.xcodeproj
+          -scheme PRISMConnect
+
+      - name: Build iOS application
+        run: >-
+          xcodebuild archive
+          -project native/PRISMConnect/PRISMConnect.xcodeproj
+          -scheme PRISMConnect
+          -configuration Release
+          -destination 'generic/platform=iOS'
+          -archivePath "$RUNNER_TEMP/PRISMConnect.xcarchive"
+          -derivedDataPath "$RUNNER_TEMP/PRISMConnect-derived"
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA for AltStore signing
+        run: |
+          set -euo pipefail
+          app_path="$RUNNER_TEMP/PRISMConnect.xcarchive/Products/Applications/PRISMConnect.app"
+          package_dir="$RUNNER_TEMP/ipa-package"
+          test -d "$app_path"
+          mkdir -p "$package_dir/Payload"
+          ditto "$app_path" "$package_dir/Payload/PRISMConnect.app"
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$package_dir/Payload" \
+            "$RUNNER_TEMP/PRISMConnect-unsigned.ipa"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PRISMConnect-unsigned-ipa
+          path: ${{ runner.temp }}/PRISMConnect-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
