@@ -25,7 +25,10 @@ import Combine
         guard let session else { return }
         isLoading = true; error = nil
         do { async let a = api.alerts(session: session); async let p = api.patients(session: session); (alerts, patients) = try await (a,p) }
-        catch { self.error = error.localizedDescription; if error is APIError.deactivated { await signOut() } }
+        catch {
+            self.error = error.localizedDescription
+            if let apiError = error as? APIError, case .deactivated = apiError { await signOut() }
+        }
         isLoading = false
     }
     func signOut() async { if let session { await api.signOut(session) }; session = nil; alerts = []; patients = [] }
