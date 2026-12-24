@@ -79,16 +79,19 @@ jobs:
 
           repository = os.environ["REPOSITORY"]
           build_number = str(1000 + int(os.environ["RUN_NUMBER"]))
+          icon_url = f"https://github.com/{repository}/releases/latest/download/PRISMConnect-icon.png"
           source = {
               "name": "PRISM Connect",
               "subtitle": "PRISM Connect for iPhone",
               "description": "The iPhone companion app for PRISM Connect.",
+              "iconURL": icon_url,
               "apps": [{
                   "name": "PRISM Connect",
                   "bundleIdentifier": "ie.donegaletb.prism.connect",
                   "developerName": "Donegal ETB",
                   "subtitle": "PRISM Connect for iPhone",
                   "localizedDescription": "Sign in to PRISM Connect to view alerts and patient records.",
+                  "iconURL": icon_url,
                   "category": "utilities",
                   "versions": [{
                       "version": "1.0",
@@ -121,6 +124,7 @@ jobs:
           gh release create "$tag" \
             "$RUNNER_TEMP/PRISMConnect.ipa" \
             "$RUNNER_TEMP/altstore-source.json" \
+            "native/PRISMConnect/Assets.xcassets/AppIcon.appiconset/AppIcon.png#PRISMConnect-icon.png" \
             --title "PRISM Connect build $((1000 + GITHUB_RUN_NUMBER))" \
             --notes "Unsigned IPA for installation and updates through AltStore." \
             --latest
