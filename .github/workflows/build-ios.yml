@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -36,6 +36,7 @@ jobs:
           -destination 'generic/platform=iOS'
           -archivePath "$RUNNER_TEMP/PRISMConnect.xcarchive"
           -derivedDataPath "$RUNNER_TEMP/PRISMConnect-derived"
+          CURRENT_PROJECT_VERSION="$((1000 + GITHUB_RUN_NUMBER))"
           CODE_SIGNING_ALLOWED=NO
 
       - name: Verify Supabase configuration in app bundle
@@ -62,12 +63,64 @@ jobs:
           ditto "$app_path" "$package_dir/Payload/PRISMConnect.app"
           ditto -c -k --sequesterRsrc --keepParent \
             "$package_dir/Payload" \
-            "$RUNNER_TEMP/PRISMConnect-unsigned.ipa"
+            "$RUNNER_TEMP/PRISMConnect.ipa"
 
-      - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: PRISMConnect-unsigned-ipa
-          path: ${{ runner.temp }}/PRISMConnect-unsigned.ipa
-          if-no-files-found: error
-          retention-days: 7
+      - name: Create AltStore source
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 - "$RUNNER_TEMP/altstore-source.json" <<'PY'
+          import json
+          import os
+          import pathlib
+          import sys
+          from datetime import date
+
+          repository = os.environ["REPOSITORY"]
+          build_number = str(1000 + int(os.environ["RUN_NUMBER"]))
+          source = {
+              "name": "PRISM Connect",
+              "subtitle": "PRISM Connect for iPhone",
+              "description": "The iPhone companion app for PRISM Connect.",
+              "apps": [{
+                  "name": "PRISM Connect",
+                  "bundleIdentifier": "ie.donegaletb.prism.connect",
+                  "developerName": "Donegal ETB",
+                  "subtitle": "PRISM Connect for iPhone",
+                  "localizedDescription": "Sign in to PRISM Connect to view alerts and patient records.",
+                  "category": "utilities",
+                  "versions": [{
+                      "version": "1.0",
+                      "buildVersion": build_number,
+                      "date": date.today().isoformat(),
+                      "localizedDescription": "Build " + build_number,
+                      "downloadURL": f"https://github.com/{repository}/releases/latest/download/PRISMConnect.ipa",
+                      "size": pathlib.Path(os.environ["RUNNER_TEMP"], "PRISMConnect.ipa").stat().st_size,
+                      "minOSVersion": "17.0",
+                  }],
+                  "appPermissions": {
+                      "entitlements": [],
+                      "privacy": {
+                          "NSCameraUsageDescription": "Scan a one-time PRISM Desktop sign-in code.",
+                          "NSFaceIDUsageDescription": "Face ID can protect your saved PRISM Connect session.",
+                      },
+                  },
+              }],
+              "news": [],
+          }
+          pathlib.Path(sys.argv[1]).write_text(json.dumps(source, indent=2) + "\n")
+          PY
+
+      - name: Publish AltStore release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="ios-build-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" \
+            "$RUNNER_TEMP/PRISMConnect.ipa" \
+            "$RUNNER_TEMP/altstore-source.json" \
+            --title "PRISM Connect build $((1000 + GITHUB_RUN_NUMBER))" \
+            --notes "Unsigned IPA for installation and updates through AltStore." \
+            --latest
