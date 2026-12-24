@@ -44,13 +44,21 @@ jobs:
           python3 - "$RUNNER_TEMP/PRISMConnect.xcarchive/Products/Applications/PRISMConnect.app/Info.plist" <<'PY'
           import plistlib
           import sys
+          from urllib.parse import urlparse
 
           with open(sys.argv[1], "rb") as plist_file:
               info = plistlib.load(plist_file)
 
-          for key in ("SUPABASE_URL", "SUPABASE_ANON_KEY"):
-              if not isinstance(info.get(key), str) or not info[key].strip():
-                  raise SystemExit(f"Missing or empty {key} in built app Info.plist")
+          supabase_url = info.get("SUPABASE_URL")
+          if not isinstance(supabase_url, str):
+              raise SystemExit("Missing SUPABASE_URL in built app Info.plist")
+          parsed_url = urlparse(supabase_url)
+          if parsed_url.scheme != "https" or parsed_url.hostname != "mgvfvmcjuubevgqacmdn.supabase.co":
+              raise SystemExit("Invalid SUPABASE_URL in built app Info.plist")
+
+          anon_key = info.get("SUPABASE_ANON_KEY")
+          if not isinstance(anon_key, str) or not anon_key.strip() or anon_key == "your-anon-key":
+              raise SystemExit("Missing or invalid SUPABASE_ANON_KEY in built app Info.plist")
           PY
 
       - name: Package IPA for AltStore signing

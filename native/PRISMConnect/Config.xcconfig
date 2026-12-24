@@ -1,4 +1,4 @@
 // Replace these with the public Supabase project values used by the web app.
 // Never put a Supabase service-role key here.
-SUPABASE_URL = https://mgvfvmcjuubevgqacmdn.supabase.co
+SUPABASE_URL = https:/$()/mgvfvmcjuubevgqacmdn.supabase.co
 SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1ndmZ2bWNqdXViZXZncWFjbWRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI3MjYwNTMsImV4cCI6MjA5ODMwMjA1M30.iszyOZtGf7thBDAdKQvAF_Ej2wZdJ_ThTcxvA2AGInM
