@@ -6,8 +6,10 @@ import { colors } from '../lib/colors';
 export function PatientsPage() {
   const { data: patients, isLoading, error, refetch } = usePatients();
   const [search, setSearch] = useState('');
+  const [scope, setScope] = useState<'all' | 'organisation' | 'shared'>('all');
   const term = search.trim().toLocaleLowerCase();
   const visible = patients?.filter(patient =>
+    (scope === 'all' || (scope === 'shared' ? patient.isShared : !patient.isShared)) &&
     `${patient.name} ${patient.mrn ?? ''}`.toLocaleLowerCase().includes(term));
 
   return (
@@ -18,6 +20,14 @@ export function PatientsPage() {
         <p style={{ color: colors.mutedForeground, fontSize: 13, margin: 0 }}>All patient records you have access to, including those without open alerts.</p>
       </header>
       <div style={{ padding: 20 }}>
+        <fieldset style={{ border: 0, padding: 0, margin: '0 0 16px' }}>
+          <legend className="field__label" style={{ marginBottom: 8 }}>Record scope</legend>
+          <div role="group" aria-label="Filter patient records" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {([['all', 'All records'], ['organisation', 'My organisation'], ['shared', 'Shared with my organisation']] as const).map(([value, label]) => (
+              <button key={value} type="button" className={scope === value ? 'btn btn-primary' : 'btn btn-ghost'} aria-pressed={scope === value} onClick={() => setScope(value)}>{label}</button>
+            ))}
+          </div>
+        </fieldset>
         <label htmlFor="patient-search" className="field__label">Search by name or MRN</label>
         <input id="patient-search" type="search" className="input" value={search} onChange={event => setSearch(event.target.value)}
           placeholder="Patient name or MRN" style={{ marginTop: 8, fontSize: 16 }} />
@@ -34,7 +44,7 @@ export function PatientsPage() {
         <Link key={patient.id} to={`/patient/${patient.id}`} className="list-row connect-alert-row" style={{ textDecoration: 'none', overflowWrap: 'anywhere' }}>
           <div style={{ minWidth: 0 }}>
             <div className="list-row__title">{patient.name}</div>
-            <div className="list-row__meta">{patient.mrn || 'MRN not recorded'}{patient.isShared && ' · Shared record'}</div>
+            <div className="list-row__meta">{patient.mrn || 'MRN not recorded'}{patient.isShared && ' · Shared record · Read-only'}</div>
           </div>
         </Link>
       ))}</div>}

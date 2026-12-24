@@ -1,12 +1,16 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAlerts } from '../hooks/useAlerts';
+import { usePushSubscription } from '../hooks/usePushSubscription';
 import { useAuth } from '../context/AuthContext';
 import { colors } from '../lib/colors';
 
 export function AlertsPage() {
   const { data: alerts, isLoading, error } = useAlerts();
+  const push = usePushSubscription();
   const { signOut } = useAuth();
   const navigate = useNavigate();
+  const [hidePushPrompt, setHidePushPrompt] = useState(false);
 
   if (error instanceof Error && error.message === 'ACCOUNT_DEACTIVATED') {
     signOut();
@@ -44,6 +48,35 @@ export function AlertsPage() {
           </button>
         </div>
       </header>
+
+      {!hidePushPrompt && push.permission !== 'granted' && (
+        <section
+          aria-labelledby="push-prompt-title"
+          style={{ margin: 16, padding: 16, border: `1px solid ${colors.border}`, borderRadius: 12, background: colors.surface }}
+        >
+          <div id="push-prompt-title" style={{ color: colors.foreground, fontWeight: 700, fontSize: 14 }}>
+            Get PRISM Connect notifications
+          </div>
+          <p style={{ margin: '7px 0 12px', color: colors.mutedForeground, fontSize: 13, lineHeight: 1.5 }}>
+            {push.permission === 'denied'
+              ? 'Notifications are blocked in this browser. You can allow them in the browser or device settings.'
+              : !push.isSupported
+              ? 'This browser cannot receive push notifications. On iPhone, install PRISM Connect on the Home Screen first.'
+              : !push.isConfigured
+              ? 'Notification delivery still needs administrator setup. No permission request will appear until it is ready.'
+              : 'Allow notifications to receive a generic alert when new results or scans are added. Patient details are not shown in the notification.'}
+          </p>
+          {push.error && <p role="alert" style={{ color: colors.destructive, fontSize: 12 }}>{push.error}</p>}
+          {push.isSupported && push.isConfigured && push.permission === 'default' && (
+            <button type="button" className="btn btn-primary" disabled={push.isSubscribing} onClick={() => void push.subscribe()}>
+              {push.isSubscribing ? 'Enabling…' : 'Enable notifications'}
+            </button>
+          )}
+          <button type="button" className="btn-text" onClick={() => setHidePushPrompt(true)} style={{ marginTop: 10 }}>
+            Not now
+          </button>
+        </section>
+      )}
 
       {isLoading && <CenteredNote>Loading alerts…</CenteredNote>}
       {error && !(error instanceof Error && error.message === 'ACCOUNT_DEACTIVATED') && (

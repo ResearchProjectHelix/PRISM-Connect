@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ScanWithUrl } from '../hooks/useDocuments';
 import { colors } from '../lib/colors';
 
@@ -13,6 +13,7 @@ function isImage(doc: ScanWithUrl): boolean {
 export function ScanViewer({ doc, onClose, patientLabel }: { doc: ScanWithUrl; onClose: () => void; patientLabel?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const [zoom, setZoom] = useState(1);
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const modal = dialog.current;
@@ -20,6 +21,7 @@ export function ScanViewer({ doc, onClose, patientLabel }: { doc: ScanWithUrl; o
     closeButton.current?.focus();
     return () => { modal?.close(); previousFocus?.focus(); };
   }, [onClose]);
+  useEffect(() => setZoom(1), [doc.id]);
   return (
     <dialog ref={dialog} className="scan-viewer-dialog" role="dialog" aria-label={patientLabel ? `${patientLabel} — ${doc.name}` : doc.name}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
@@ -92,11 +94,13 @@ export function ScanViewer({ doc, onClose, patientLabel }: { doc: ScanWithUrl; o
           />
         )}
         {doc.fileUrl && isImage(doc) && (
-          <img
-            src={doc.fileUrl}
-            alt={doc.name}
-            style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-          />
+          <div style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%`, flex: 'none' }}>
+            <img
+              src={doc.fileUrl}
+              alt={doc.name}
+              style={{ width: '100%', height: '100%', maxWidth: 'none', maxHeight: 'none', objectFit: 'contain' }}
+            />
+          </div>
         )}
         {doc.fileUrl && !isPdf(doc) && !isImage(doc) && (
           <div style={{ textAlign: 'center', color: colors.mutedForeground, padding: 24 }}>
@@ -107,6 +111,30 @@ export function ScanViewer({ doc, onClose, patientLabel }: { doc: ScanWithUrl; o
           </div>
         )}
       </div>
+
+      {doc.fileUrl && isImage(doc) && (
+        <div
+          role="group"
+          aria-label="Scan zoom controls"
+          onClick={(e) => e.stopPropagation()}
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '10px 16px', backgroundColor: colors.surface }}
+        >
+          <button type="button" onClick={() => setZoom((value) => Math.max(1, value - 0.5))} disabled={zoom <= 1} aria-label="Zoom out" style={zoomButtonStyle}>−</button>
+          <span aria-live="polite" style={{ minWidth: 48, textAlign: 'center', color: colors.mutedForeground, fontSize: 12 }}>{Math.round(zoom * 100)}%</span>
+          <button type="button" onClick={() => setZoom((value) => Math.min(4, value + 0.5))} disabled={zoom >= 4} aria-label="Zoom in" style={zoomButtonStyle}>+</button>
+          <button type="button" onClick={() => setZoom(1)} disabled={zoom === 1} style={{ ...zoomButtonStyle, width: 'auto', padding: '0 12px', fontSize: 12 }}>Fit</button>
+        </div>
+      )}
     </dialog>
   );
 }
+
+const zoomButtonStyle: React.CSSProperties = {
+  minWidth: 40,
+  minHeight: 40,
+  border: `1px solid ${colors.border}`,
+  borderRadius: 8,
+  background: colors.surfaceHigh,
+  color: colors.foreground,
+  fontSize: 20,
+};

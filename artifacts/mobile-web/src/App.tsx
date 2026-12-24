@@ -45,7 +45,24 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 /** First-ever visit (no session, never seen install instructions) lands here. */
 function RootRedirect() {
   const { session, isLoading } = useAuth();
-  if (isLoading) return null;
+  if (isLoading) {
+    return (
+      <main
+        role="status"
+        aria-live="polite"
+        style={{
+          minHeight: '100dvh',
+          display: 'grid',
+          placeItems: 'center',
+          backgroundColor: colors.background,
+          color: colors.mutedForeground,
+          fontSize: 14,
+        }}
+      >
+        Loading PRISM Connect…
+      </main>
+    );
+  }
   if (session) return <Navigate to="/alerts" replace />;
   // Already running as an installed PWA — skip instructions entirely,
   // regardless of what localStorage says (see lib/pwa.ts for why).

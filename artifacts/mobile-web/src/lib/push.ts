@@ -1,6 +1,9 @@
 import { supabase } from './supabase';
 
 const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY as string;
+const PUSH_DELIVERY_ENABLED = import.meta.env.VITE_PUSH_DELIVERY_ENABLED === 'true';
+
+export const isPushConfigured = Boolean(VAPID_PUBLIC_KEY) && PUSH_DELIVERY_ENABLED;
 
 /** Converts a base64url VAPID key into the Uint8Array format the Push API expects. */
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
@@ -53,7 +56,7 @@ export async function subscribeToPush(userId: string): Promise<{ error: string |
   if (!isPushSupported()) {
     return { error: 'Push notifications are not supported in this browser.' };
   }
-  if (!VAPID_PUBLIC_KEY) {
+  if (!VAPID_PUBLIC_KEY || !PUSH_DELIVERY_ENABLED) {
     return { error: 'Push notifications are not configured for this app yet.' };
   }
 

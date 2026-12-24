@@ -32,6 +32,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let mounted = true;
     let authEventReceived = false;
+    let initialSessionResolved = false;
+    let startupTimeout: number | undefined;
     const applySession = (next: Session | null) => {
       if (!mounted) return;
       const nextAccountId = next?.user.id ?? null;
@@ -42,15 +44,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(next);
       setIsLoading(false);
     };
+    const resolveInitialSession = (next: Session | null) => {
+      if (initialSessionResolved) return;
+      initialSessionResolved = true;
+      if (startupTimeout !== undefined) window.clearTimeout(startupTimeout);
+      applySession(next);
+    };
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
       authEventReceived = true;
+      initialSessionResolved = true;
+      if (startupTimeout !== undefined) window.clearTimeout(startupTimeout);
       applySession(next);
     });
+    // A stuck browser storage read should not leave the root route blank forever.
+    startupTimeout = window.setTimeout(() => resolveInitialSession(null), 8000);
     // An older initial read must not overwrite a newer sign-in/sign-out event.
     void supabase.auth.getSession().then(({ data, error }) => {
-      if (!authEventReceived) applySession(error ? null : data.session);
-    }).catch(() => { if (!authEventReceived) applySession(null); });
-    return () => { mounted = false; subscription.unsubscribe(); };
+      if (!authEventReceived) resolveInitialSession(error ? null : data.session);
+    }).catch(() => { if (!authEventReceived) resolveInitialSession(null); });
+    return () => {
+      mounted = false;
+      if (startupTimeout !== undefined) window.clearTimeout(startupTimeout);
+      subscription.unsubscribe();
+    };
   }, [queryClient]);
 
   const signIn = async (email: string, password: string) => {

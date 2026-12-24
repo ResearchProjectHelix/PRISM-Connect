@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
-import { getNotificationPermission, getPushSubscriptionState, isPushSupported, subscribeToPush, unsubscribeFromPush } from '../lib/push';
+import { getNotificationPermission, getPushSubscriptionState, isPushConfigured, isPushSupported, subscribeToPush, unsubscribeFromPush } from '../lib/push';
 
 export function usePushSubscription() {
   const { user } = useAuth();
@@ -31,6 +31,7 @@ export function usePushSubscription() {
   }, [user, refetch]);
   return {
     isSupported,
+    isConfigured: isPushConfigured,
     permission: registration.data?.permission ?? getNotificationPermission(),
     isSubscribed: registration.data?.isSubscribed === true,
     hasBrowserSubscription: registration.data?.hasBrowserSubscription === true,

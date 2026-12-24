@@ -1,0 +1,2 @@
+[functions.prism-push]
+verify_jwt = false

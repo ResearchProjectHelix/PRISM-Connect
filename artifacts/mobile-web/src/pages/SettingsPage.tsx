@@ -5,7 +5,7 @@ import { colors } from '../lib/colors';
 
 export function SettingsPage() {
   const navigate = useNavigate();
-  const { isSupported, permission, isSubscribed, hasBrowserSubscription, isChecking, isSubscribing, registrationError, error, subscribe, unsubscribe, refresh } =
+  const { isSupported, isConfigured, permission, isSubscribed, hasBrowserSubscription, isChecking, isSubscribing, registrationError, error, subscribe, unsubscribe, refresh } =
     usePushSubscription();
   const needsReset = hasBrowserSubscription && !isSubscribed;
   const busy = isChecking || isSubscribing;
@@ -35,19 +35,22 @@ export function SettingsPage() {
           <p style={{ fontSize: 13, color: colors.mutedForeground, lineHeight: 1.5, marginBottom: 14 }}>
             {!isSupported &&
               "This browser doesn't support push notifications. If you're on iPhone, install the app to your home screen first."}
+            {isSupported && !isConfigured &&
+              'Notification delivery is not configured for this app yet. Ask your PRISM administrator to finish push setup.'}
             {isSupported && !isSubscribed && !needsReset &&
+              isConfigured &&
               'Register this browser for notifications for your account.'}
             {isSupported && needsReset &&
               'This browser has a subscription that is not registered for this account. Reset it before enabling notifications for this account.'}
             {isSupported && isSubscribed &&
-              'This browser is registered for your account. Push delivery is still being validated for this research system.'}
+              'This browser is registered for your account. Notifications use generic wording and do not include patient identifiers.'}
           </p>
 
           {error && (
             <p style={{ fontSize: 12, color: colors.destructive, marginBottom: 12 }}>{error}</p>
           )}
 
-          {isSupported && (
+          {isSupported && isConfigured && (
             <button
               onClick={registrationError ? () => void refresh() : isSubscribed || needsReset ? unsubscribe : subscribe}
               disabled={busy}
@@ -65,6 +68,12 @@ export function SettingsPage() {
               }}
             >
               {busy ? 'Please wait…' : registrationError ? 'Check registration again' : needsReset ? 'Reset browser registration' : isSubscribed ? 'Turn Off Notifications' : 'Enable Notifications'}
+            </button>
+          )}
+
+          {isSupported && !isConfigured && (
+            <button type="button" disabled style={{ border: `1px solid ${colors.border}`, borderRadius: 8, minHeight: 44, padding: '0 16px', background: 'transparent', color: colors.mutedForeground }}>
+              Notifications not configured
             </button>
           )}
 
